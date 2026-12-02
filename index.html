@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invoice Generator</title>
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--tx:#1d1b19;--mu:#6d6862;--bd:#ddd7cf;--ac:#c2410c;--acx:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171513;--card:#232019;--tx:#f1ede8;--mu:#a39c93;--bd:#3a352d;--ac:#f08a4b;--acx:#1a1108}}
+:root[data-theme="dark"]{--bg:#171513;--card:#232019;--tx:#f1ede8;--mu:#a39c93;--bd:#3a352d;--ac:#f08a4b;--acx:#1a1108}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5}
+nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row>*{min-width:0}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;font:inherit;font-weight:600}
+.btn.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.btn.x{color:#c0392b;padding:10px}
+.hint{color:var(--mu);font-size:12px;margin:6px 0 0}
+.scroll{overflow-x:auto}
+#sheet{background:#fff;color:#000;padding:22px;border-radius:6px;min-width:560px;font-family:Calibri,Carlito,Arial,sans-serif;font-size:14px}
+#sheet .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:170px}
+#sheet .top img{max-height:170px;max-width:260px;object-fit:contain}
+#sheet h1{font-size:46px;margin:0;font-family:Arial,sans-serif;letter-spacing:1px;line-height:1.05;flex:1;text-align:center}
+#sheet h1 span{display:inline-block;border-bottom:7px solid #000;padding:0 4px}
+#sheet .meta{display:flex;justify-content:space-between;margin:24px 0;line-height:1.5}
+#sheet table{width:100%;border-collapse:collapse}
+#sheet th{background:#f4b183;padding:4px 6px}
+#sheet td{padding:2px 6px}
+.r{text-align:right}.c{text-align:center}
+nav button{font-size:13px;padding:10px 2px}
+#ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+#ov[hidden]{display:none}
+.ovbar{display:flex;gap:6px;margin-bottom:10px}
+.ovbar .btn{flex:1;padding:10px 4px}
+.hrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+@media print{
+ body *{visibility:hidden}#sheet,#sheet *{visibility:visible}
+ #sheet{position:absolute;left:0;top:0;width:100%;padding:0}
+ @page{margin:14mm}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<main>
+<nav>
+ <button data-t="inv" class="on">Invoice</button>
+ <button data-t="his">Riwayat</button>
+ <button data-t="prod">Produk</button>
+ <button data-t="set">Pengaturan</button>
+</nav>
+
+<section id="t-inv">
+ <div class="card">
+  <h2>Data invoice</h2>
+  <div class="row"><div style="flex:1"><label>No. invoice</label><input id="i-no"></div>
+  <div style="flex:1"><label>Tanggal</label><input id="i-date" type="date"></div></div>
+  <label>Ditagihkan kepada (nama)</label><input id="i-cn">
+  <label>Alamat</label><textarea id="i-ca" rows="3"></textarea>
+ </div>
+ <div class="card">
+  <h2>Item</h2>
+  <div id="items"></div>
+  <button class="btn" id="add">+ Tambah item</button>
+  <p class="hint">Harga otomatis diambil dari tab Produk.</p>
+ </div>
+ <div class="card">
+  <div class="row">
+   <button class="btn p" id="prev" style="flex:1">Preview PDF</button>
+   <button class="btn" id="hsave" style="flex:1">Simpan</button>
+   <button class="btn" id="new" style="flex:1">Invoice baru</button>
+  </div>
+  <p class="hint">Preview PDF membuat file PDF yang bisa dibagikan ke WhatsApp. Invoice otomatis masuk Riwayat.</p>
+ </div>
+ <div class="scroll"><div id="sheet"></div></div>
+</section>
+
+<section id="t-his" hidden>
+ <div class="card"><h2>Riwayat invoice</h2>
+  <input id="hq" placeholder="Cari no. atau nama pelanggan…">
+  <div id="hlist" style="margin-top:8px"></div></div>
+</section>
+
+<section id="t-prod" hidden>
+ <div class="card">
+  <h2>Katalog produk</h2>
+  <div id="plist"></div>
+  <button class="btn p" id="padd">+ Tambah produk</button>
+ </div>
+</section>
+
+<section id="t-set" hidden>
+ <div class="card">
+  <h2>Logo</h2>
+  <input type="file" id="logo" accept="image/*">
+  <div class="row" style="margin-top:8px"><button class="btn x" id="logodel">Hapus logo</button></div>
+ </div>
+ <div class="card">
+  <h2>Informasi pembayaran</h2>
+  <label>Bank</label><input id="b-bank">
+  <label>Pemilik rekening</label><input id="b-own">
+  <label>Nomor rekening</label><input id="b-no" inputmode="numeric">
+ </div>
+ <div class="card">
+  <h2>Nomor invoice berikutnya</h2>
+  <input id="s-next" type="number" min="1">
+ </div>
+ <div class="card">
+  <h2>Backup data</h2>
+  <div class="row"><button class="btn p" id="bexp" style="flex:1">Ekspor</button><button class="btn" id="bimp" style="flex:1">Impor dari teks</button></div>
+  <label>Atau pilih file backup (.json)</label><input type="file" id="bfile" accept=".json,application/json">
+  <label>Teks backup</label><textarea id="bk" rows="4"></textarea>
+  <p class="hint" id="bmsg"></p>
+ </div>
+</section>
+</main>
+<div id="ov" hidden>
+ <div class="ovbar"><button class="btn p" id="ovwa">Bagikan / WhatsApp</button><button class="btn" id="ovdl">Unduh</button><button class="btn" id="ovx">Tutup</button></div>
+ <div id="ovimg"></div>
+</div>
+
+<script>
+const KEY='invgen.v1';
+const def={logo:'',bank:{bank:'BCA',own:'',no:''},next:1,
+ products:[{id:1,name:'Contoh Produk A',price:7000},{id:2,name:'Contoh Produk B',price:6000}],
+ inv:{no:'001',date:'',cn:'',ca:'',items:[{pid:1,qty:10}]}};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S)S=JSON.parse(JSON.stringify(def));
+if(!S.inv.date)S.inv.date=new Date().toISOString().slice(0,10);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rp=n=>(Number(n)||0).toLocaleString('en-US');
+const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const fmtDate=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'-'+MON[+m-1]+'-'+y.slice(2)};
+const prod=id=>S.products.find(p=>p.id==id);
+const pad=n=>String(n).padStart(3,'0');
+
+function tab(t){
+ for(const x of['inv','his','prod','set'])$('t-'+x).hidden=x!==t;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ if(t==='inv'){renderItems();renderSheet()}
+ if(t==='prod')renderProds();
+ if(t==='his')renderHis();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+function renderItems(){
+ const box=$('items');
+ box.innerHTML=S.inv.items.map((it,i)=>`<div class="row">
+  <select data-i="${i}" class="sel" style="flex:3"><option value="">Pilih produk…</option>${it.name&&!prod(it.pid)?`<option value="__keep" selected>${esc(it.name)} (Rp ${rp(it.price)})</option>`:''}${S.products.map(p=>`<option value="${p.id}" ${p.id==it.pid?'selected':''}>${esc(p.name)} (Rp ${rp(p.price)})</option>`).join('')}</select>
+  <input class="qty" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.qty}" style="flex:1;min-width:64px" placeholder="Qty">
+  <button class="btn x del" data-i="${i}">✕</button></div>`).join('');
+ box.querySelectorAll('.sel').forEach(e=>e.onchange=()=>{const it=S.inv.items[e.dataset.i];if(e.value==='__keep')return;const p=prod(e.value);it.pid=e.value;it.name=p?p.name:'';it.price=p?p.price:0;save();renderSheet()});
+ box.querySelectorAll('.qty').forEach(e=>e.oninput=()=>{S.inv.items[e.dataset.i].qty=e.value;save();renderSheet()});
+ box.querySelectorAll('.del').forEach(e=>e.onclick=()=>{S.inv.items.splice(e.dataset.i,1);save();renderItems();renderSheet()});
+}
+
+function renderSheet(){
+ let total=0;
+ const rows=S.inv.items.filter(it=>it.name&&+it.qty>0).map(it=>{
+  const p=it,t=p.price*it.qty;total+=t;
+  return`<tr><td class="c">${+it.qty}</td><td>${esc(p.name)}</td><td><span style="float:left">Rp</span><span style="float:right">${rp(p.price)}</span></td><td><span style="float:left">Rp</span><span style="float:right">${rp(t)}</span></td></tr>`}).join('');
+ $('sheet').innerHTML=`
+ <div class="top">${S.logo?`<img src="${S.logo}" alt="">`:'<div style="width:120px"></div>'}<h1><span>INVOICE</span></h1></div>
+ <div class="meta"><div><b style="font-size:16px">Ditagihkan Kepada :</b><br>${esc(S.inv.cn)}<br>${esc(S.inv.ca).replace(/\n/g,'<br>')}</div>
+ <div style="text-align:left;white-space:nowrap"><b>Tanggal :</b> ${fmtDate(S.inv.date)}<br><b>Invoice # :</b> ${esc(S.inv.no)}</div></div>
+ <table><tr><th style="width:60px">Qty</th><th>Deskripsi Produk</th><th style="width:130px">Harga/Pcs</th><th style="width:130px">Total</th></tr>${rows}
+ <tr><td colspan="4" style="height:14px"></td></tr>
+ <tr><td></td><td></td><td><b>Total</b></td><td><b><span style="float:left">Rp</span><span style="float:right">${rp(total)}</span></b></td></tr></table>
+ <div style="margin-top:26px"><b style="font-size:16px">Dibayarkan Ke :</b>
+ <table style="width:auto;margin-top:4px"><tr><td style="padding-left:0">Bank</td><td>: ${esc(S.bank.bank)}</td></tr>
+ <tr><td style="padding-left:0">Pemilik Rekening</td><td>: ${esc(S.bank.own)}</td></tr>
+ <tr><td style="padding-left:0">Nomor Rekening</td><td>: ${esc(S.bank.no)}</td></tr></table></div>`;
+}
+
+function renderProds(){
+ $('plist').innerHTML=S.products.map((p,i)=>`<div class="row">
+  <input class="pn" data-i="${i}" value="${esc(p.name)}" placeholder="Nama produk" style="flex:3">
+  <input class="pp" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.price}" placeholder="Harga" style="flex:1.4">
+  <button class="btn x pd" data-i="${i}">✕</button></div>`).join('')||'<p class="hint">Belum ada produk.</p>';
+ document.querySelectorAll('.pn').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].name=e.value;save()});
+ document.querySelectorAll('.pp').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].price=+e.value||0;save()});
+ document.querySelectorAll('.pd').forEach(e=>e.onclick=()=>{S.products.splice(e.dataset.i,1);save();renderProds()});
+}
+$('padd').onclick=()=>{S.products.push({id:Date.now(),name:'',price:0});save();renderProds()};
+$('add').onclick=()=>{S.inv.items.push({pid:'',qty:1});save();renderItems()};
+
+const bind=(id,get,set)=>{const e=$(id);e.value=get();e.oninput=()=>{set(e.value);save();renderSheet()}};
+bind('i-no',()=>S.inv.no,v=>S.inv.no=v);
+bind('i-date',()=>S.inv.date,v=>S.inv.date=v);
+bind('i-cn',()=>S.inv.cn,v=>S.inv.cn=v);
+bind('i-ca',()=>S.inv.ca,v=>S.inv.ca=v);
+bind('b-bank',()=>S.bank.bank,v=>S.bank.bank=v);
+bind('b-own',()=>S.bank.own,v=>S.bank.own=v);
+bind('b-no',()=>S.bank.no,v=>S.bank.no=v);
+bind('s-next',()=>S.next,v=>S.next=+v||1);
+
+$('logo').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{
+  const k=Math.min(1,500/Math.max(im.width,im.height));
+  const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  S.logo=c.toDataURL('image/png');save();renderSheet()};im.src=r.result};
+ r.readAsDataURL(f);
+};
+$('logodel').onclick=()=>{S.logo='';$('logo').value='';save();renderSheet()};
+const tot=v=>v.items.reduce((a,i)=>a+(i.name&&+i.qty>0?i.price*i.qty:0),0);
+function migrate(){S.history=S.history||[];S.inv.items.forEach(it=>{if(it.name===undefined){const p=prod(it.pid);it.name=p?p.name:'';it.price=p?p.price:0}})}
+function syncAll(){$('i-no').value=S.inv.no;$('i-date').value=S.inv.date;$('i-cn').value=S.inv.cn;$('i-ca').value=S.inv.ca;$('b-bank').value=S.bank.bank;$('b-own').value=S.bank.own;$('b-no').value=S.bank.no;$('s-next').value=S.next}
+function saveHist(){
+ const e=JSON.parse(JSON.stringify(S.inv));e.items=e.items.filter(i=>i.name&&+i.qty>0);
+ if(!e.items.length&&!e.cn)return;
+ e.total=tot(e);e.ts=Date.now();
+ const k=S.history.findIndex(h=>h.no===e.no);
+ if(k>=0)S.history[k]=e;else S.history.unshift(e);
+ save();
+}
+$('hsave').onclick=()=>{saveHist();const b=$('hsave');b.textContent='Tersimpan ✓';setTimeout(()=>b.textContent='Simpan',1500)};
+function renderHis(){
+ const q=$('hq').value.toLowerCase();
+ const L=S.history.map((h,i)=>({h,i})).filter(x=>!q||(x.h.no+' '+x.h.cn).toLowerCase().includes(q));
+ $('hlist').innerHTML=L.map(x=>`<div class="hrow"><div style="flex:1;min-width:0"><b>#${esc(x.h.no)}</b> · ${esc(x.h.cn||'(tanpa nama)')}<br><span class="hint">${fmtDate(x.h.date)} · Rp ${rp(x.h.total)}</span></div><button class="btn ho" data-i="${x.i}">Buka</button><button class="btn x hd" data-i="${x.i}">✕</button></div>`).join('')||'<p class="hint">Belum ada riwayat. Invoice tersimpan saat kamu menekan Simpan, Preview PDF, atau Invoice baru.</p>';
+ document.querySelectorAll('.ho').forEach(b=>b.onclick=()=>{S.inv=JSON.parse(JSON.stringify(S.history[b.dataset.i]));delete S.inv.total;delete S.inv.ts;save();syncAll();tab('inv');window.scrollTo(0,0)});
+ document.querySelectorAll('.hd').forEach(b=>b.onclick=()=>{S.history.splice(b.dataset.i,1);save();renderHis()});
+}
+$('hq').oninput=renderHis;
+let cur=null;
+async function makePDF(){
+ const cv=await html2canvas($('sheet'),{scale:2,backgroundColor:'#fff'});
+ const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+ const r=cv.height/cv.width;let w=190,h=w*r;if(h>277){h=277;w=h/r}
+ pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',10,10,w,h);
+ return{blob:pdf.output('blob'),img:cv.toDataURL('image/png')};
+}
+$('prev').onclick=async()=>{
+ saveHist();cur=null;$('ov').hidden=false;$('ovimg').textContent='Membuat PDF…';
+ try{cur=await makePDF();$('ovimg').innerHTML=`<img src="${cur.img}" alt="" style="width:100%;background:#fff;border-radius:6px">`}
+ catch(e){$('ovimg').textContent='Gagal membuat PDF: '+e.message}
+};
+$('ovx').onclick=()=>$('ov').hidden=true;
+const fname=()=>`Invoice-${S.inv.no}.pdf`;
+$('ovdl').onclick=()=>{if(!cur)return;const a=document.createElement('a');a.href=URL.createObjectURL(cur.blob);a.download=fname();document.body.appendChild(a);a.click();a.remove()};
+$('ovwa').onclick=async()=>{
+ if(!cur)return;
+ const file=new File([cur.blob],fname(),{type:'application/pdf'});
+ const text=`Invoice #${S.inv.no} - Total Rp ${rp(tot(S.inv))}`;
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+};
+$('bexp').onclick=async()=>{
+ const t=JSON.stringify({v:1,logo:S.logo,bank:S.bank,next:S.next,products:S.products,history:S.history,inv:S.inv});
+ $('bk').value=t;
+ try{await navigator.clipboard.writeText(t)}catch(e){}
+ try{const f=new File([t],'backup-invoice.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+ $('bmsg').textContent='Backup ada di kotak teks (juga disalin bila diizinkan). Simpan teks ini, misalnya kirim ke WhatsApp sendiri.';
+};
+function doImport(t){
+ try{const d=JSON.parse(t);if(!d||!d.products)throw 0;S=Object.assign(JSON.parse(JSON.stringify(def)),d);migrate();save();syncAll();renderItems();renderSheet();$('bmsg').textContent='Backup berhasil diimpor.'}
+ catch(e){$('bmsg').textContent='Data backup tidak valid.'}
+}
+$('bimp').onclick=()=>doImport($('bk').value);
+$('bfile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(doImport)};
+$('new').onclick=()=>{saveHist();
+ S.next=(+S.inv.no||S.next-1)+1;
+ S.inv={no:pad(S.next),date:new Date().toISOString().slice(0,10),cn:'',ca:'',items:[{pid:'',qty:1}]};
+ save();['i-no','i-date','i-cn','i-ca','s-next'].forEach(id=>{});
+ $('i-no').value=S.inv.no;$('i-date').value=S.inv.date;$('i-cn').value='';$('i-ca').value='';$('s-next').value=S.next;
+ renderItems();renderSheet();window.scrollTo(0,0);
+};
+migrate();save();
+tab('inv');
+</script>
+</body>
+</html>
