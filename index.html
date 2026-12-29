@@ -45,7 +45,13 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 #sheet th{background:#f4b183;padding:4px 6px}
 #sheet td{padding:2px 6px}
 .r{text-align:right}.c{text-align:center}
-nav button{font-size:13px;padding:10px 2px}
+nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.kpi div{border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--bg)}
+.kpi small{display:block;color:var(--mu);font-size:12px}.kpi b{font-size:16px}.pos{color:#16a34a}.neg{color:#c0392b}
+.bar{height:6px;border-radius:3px}table.rt{width:100%;border-collapse:collapse;font-size:13px}
+.rt td,.rt th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:right}.rt td:first-child,.rt th:first-child{text-align:left}
+.imgonly .ovbar>*:not(#ovx){display:none}
+.item{border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px}.item .row:last-of-type{margin-bottom:4px}
 #ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
 #ov[hidden]{display:none}
 .ovbar{display:flex;gap:6px;margin-bottom:10px}
@@ -64,6 +70,9 @@ nav button{font-size:13px;padding:10px 2px}
 <main>
 <nav>
  <button data-t="inv" class="on">Invoice</button>
+ <button data-t="onl">Online</button>
+ <button data-t="exp">Biaya</button>
+ <button data-t="rep">Laporan</button>
  <button data-t="his">Riwayat</button>
  <button data-t="prod">Produk</button>
  <button data-t="set">Pengaturan</button>
@@ -85,13 +94,51 @@ nav button{font-size:13px;padding:10px 2px}
  </div>
  <div class="card">
   <div class="row">
-   <button class="btn p" id="prev" style="flex:1">Preview PDF</button>
+   <button class="btn p" id="prev" style="flex:1">Preview PDF / JPEG</button>
    <button class="btn" id="hsave" style="flex:1">Simpan</button>
    <button class="btn" id="new" style="flex:1">Invoice baru</button>
   </div>
   <p class="hint">Preview PDF membuat file PDF yang bisa dibagikan ke WhatsApp. Invoice otomatis masuk Riwayat.</p>
  </div>
  <div class="scroll"><div id="sheet"></div></div>
+</section>
+
+<section id="t-onl" hidden>
+ <div class="card"><h2>Penjualan online</h2>
+  <div id="o-eb" class="hint" hidden style="margin:0 0 8px;font-size:14px">✏️ Mengedit penjualan <button class="btn" id="o-cx" style="padding:4px 10px;margin-left:8px">Batal</button></div>
+  <div class="row"><div style="flex:1"><label>Tanggal</label><input id="o-date" type="date"></div>
+  <div style="flex:1.4"><label>Platform</label><select id="o-pl"></select></div></div>
+  <p class="hint">Produk · Qty · Harga satuan online (bisa diubah)</p>
+  <div id="o-items"></div>
+  <button class="btn" id="o-add">+ Tambah item</button>
+  <div id="o-sum" style="margin-top:10px"></div>
+  <button class="btn p" id="o-save" style="width:100%;margin-top:10px">Simpan penjualan</button>
+  <p class="hint" id="o-msg"></p>
+ </div>
+ <div class="card"><h2>Daftar penjualan online</h2><input id="oq" type="month"><div id="o-list" style="margin-top:8px"></div></div>
+</section>
+
+<section id="t-exp" hidden>
+ <div class="card"><h2>Catat biaya</h2>
+  <div id="e-eb" class="hint" hidden style="margin:0 0 8px;font-size:14px">✏️ Mengedit biaya <button class="btn" id="e-cx" style="padding:4px 10px;margin-left:8px">Batal</button></div>
+  <div class="row"><div style="flex:1"><label>Tanggal pembelian</label><input id="e-date" type="date"></div>
+  <div style="flex:1.4"><label>Toko / keterangan (opsional)</label><input id="e-store" placeholder="mis. Supermarket"></div></div>
+  <datalist id="units"><option value="kg"><option value="gram"><option value="liter"><option value="ml"><option value="karton"><option value="dus"><option value="pack"><option value="pcs"><option value="unit"><option value="butir"><option value="ikat"><option value="botol"><option value="kaleng"><option value="lembar"></datalist>
+  <p class="hint">Barang yang dibeli (nama · qty · satuan · harga per satuan)</p>
+  <div id="e-items"></div>
+  <button class="btn" id="e-add">+ Tambah barang</button>
+  <p id="e-tot" style="font-weight:700;margin:12px 0 0">Total belanja: Rp 0</p>
+  <button class="btn p" id="e-save" style="width:100%;margin-top:10px">Simpan biaya</button>
+  <p class="hint" id="e-msg"></p>
+ </div>
+ <div class="card"><h2>Daftar biaya</h2><input id="eq" type="month"><div id="e-list" style="margin-top:8px"></div></div>
+</section>
+
+<section id="t-rep" hidden>
+ <div class="card"><div class="row"><select id="r-mode" style="flex:1"><option value="m">Bulanan</option><option value="y">Tahunan</option></select>
+ <input id="r-per" type="month" style="flex:1"></div>
+ <div id="r-out"></div>
+ <p class="hint">Penjualan offline = invoice yang tersimpan di Riwayat. Penjualan online dihitung setelah potongan platform.</p></div>
 </section>
 
 <section id="t-his" hidden>
@@ -103,8 +150,15 @@ nav button{font-size:13px;padding:10px 2px}
 <section id="t-prod" hidden>
  <div class="card">
   <h2>Katalog produk</h2>
+  <p class="hint">Nama · Harga offline · Harga online (kosongkan = harga offline + markup platform)</p>
   <div id="plist"></div>
   <button class="btn p" id="padd">+ Tambah produk</button>
+ </div>
+ <div class="card">
+  <h2>Platform online</h2>
+  <p class="hint">Nama · Markup Rp · Potongan %. Markup (nominal) dipakai hanya jika produk tidak punya harga online. Angka bawaan hanya contoh, silakan ubah.</p>
+  <div id="pllist"></div>
+  <button class="btn p" id="pladd">+ Tambah platform</button>
  </div>
 </section>
 
@@ -134,7 +188,7 @@ nav button{font-size:13px;padding:10px 2px}
 </section>
 </main>
 <div id="ov" hidden>
- <div class="ovbar"><button class="btn p" id="ovwa">Bagikan / WhatsApp</button><button class="btn" id="ovdl">Unduh</button><button class="btn" id="ovx">Tutup</button></div>
+ <div class="ovbar"><select id="fmt" style="flex:none;width:auto"><option value="pdf">PDF</option><option value="jpg">JPEG</option></select><button class="btn p" id="ovwa">Bagikan / WhatsApp</button><button class="btn" id="ovdl">Unduh</button><button class="btn" id="ovx">Tutup</button></div>
  <div id="ovimg"></div>
 </div>
 
@@ -147,7 +201,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 if(!S)S=JSON.parse(JSON.stringify(def));
 if(!S.inv.date)S.inv.date=new Date().toISOString().slice(0,10);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{alert('Penyimpanan penuh. Ekspor backup, lalu hapus data lama.')}catch(x){}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rp=n=>(Number(n)||0).toLocaleString('en-US');
@@ -157,11 +211,12 @@ const prod=id=>S.products.find(p=>p.id==id);
 const pad=n=>String(n).padStart(3,'0');
 
 function tab(t){
- for(const x of['inv','his','prod','set'])$('t-'+x).hidden=x!==t;
+ for(const x of['inv','onl','exp','rep','his','prod','set'])$('t-'+x).hidden=x!==t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  if(t==='inv'){renderItems();renderSheet()}
  if(t==='prod')renderProds();
  if(t==='his')renderHis();
+ if(t==='onl')renderOnl();if(t==='exp')renderExp();if(t==='rep')renderRep();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
@@ -194,13 +249,15 @@ function renderSheet(){
  <tr><td style="padding-left:0">Nomor Rekening</td><td>: ${esc(S.bank.no)}</td></tr></table></div>`;
 }
 
-function renderProds(){
+function renderProds(){renderPl();
  $('plist').innerHTML=S.products.map((p,i)=>`<div class="row">
-  <input class="pn" data-i="${i}" value="${esc(p.name)}" placeholder="Nama produk" style="flex:3">
-  <input class="pp" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.price}" placeholder="Harga" style="flex:1.4">
+  <input class="pn" data-i="${i}" value="${esc(p.name)}" placeholder="Nama produk" style="flex:2.4">
+  <input class="pp" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.price}" placeholder="Offline" style="flex:1.4">
+  <input class="po" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.on||''}" placeholder="Online" style="flex:1.4">
   <button class="btn x pd" data-i="${i}">✕</button></div>`).join('')||'<p class="hint">Belum ada produk.</p>';
  document.querySelectorAll('.pn').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].name=e.value;save()});
  document.querySelectorAll('.pp').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].price=+e.value||0;save()});
+ document.querySelectorAll('.po').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].on=+e.value||0;save()});
  document.querySelectorAll('.pd').forEach(e=>e.onclick=()=>{S.products.splice(e.dataset.i,1);save();renderProds()});
 }
 $('padd').onclick=()=>{S.products.push({id:Date.now(),name:'',price:0});save();renderProds()};
@@ -228,7 +285,7 @@ $('logo').onchange=e=>{
 };
 $('logodel').onclick=()=>{S.logo='';$('logo').value='';save();renderSheet()};
 const tot=v=>v.items.reduce((a,i)=>a+(i.name&&+i.qty>0?i.price*i.qty:0),0);
-function migrate(){S.history=S.history||[];S.inv.items.forEach(it=>{if(it.name===undefined){const p=prod(it.pid);it.name=p?p.name:'';it.price=p?p.price:0}})}
+function migrate(){S.history=S.history||[];S.sales=S.sales||[];S.exp=S.exp||[];S.plats=S.plats||[{id:1,name:'GoFood',markup:0,fee:20},{id:2,name:'ShopeeFood',markup:0,fee:20}];if(S.plv!==2){S.plats.forEach(p=>p.markup=0);S.plv=2}S.exp.forEach(x=>{if(!x.items){x.items=[{name:x.name||'',qty:x.qty||0,unit:x.unit||'',price:x.price||0}];x.store=x.store||''}delete x.img;delete x.name});S.inv.items.forEach(it=>{if(it.name===undefined){const p=prod(it.pid);it.name=p?p.name:'';it.price=p?p.price:0}})}
 function syncAll(){$('i-no').value=S.inv.no;$('i-date').value=S.inv.date;$('i-cn').value=S.inv.cn;$('i-ca').value=S.inv.ca;$('b-bank').value=S.bank.bank;$('b-own').value=S.bank.own;$('b-no').value=S.bank.no;$('s-next').value=S.next}
 function saveHist(){
  const e=JSON.parse(JSON.stringify(S.inv));e.items=e.items.filter(i=>i.name&&+i.qty>0);
@@ -253,25 +310,25 @@ async function makePDF(){
  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
  const r=cv.height/cv.width;let w=190,h=w*r;if(h>277){h=277;w=h/r}
  pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',10,10,w,h);
- return{blob:pdf.output('blob'),img:cv.toDataURL('image/png')};
+ const jpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));return{blob:pdf.output('blob'),img:cv.toDataURL('image/png'),jpg};
 }
 $('prev').onclick=async()=>{
- saveHist();cur=null;$('ov').hidden=false;$('ovimg').textContent='Membuat PDF…';
+ saveHist();cur=null;$('ov').classList.remove('imgonly');$('ov').hidden=false;$('ovimg').textContent='Membuat PDF…';
  try{cur=await makePDF();$('ovimg').innerHTML=`<img src="${cur.img}" alt="" style="width:100%;background:#fff;border-radius:6px">`}
  catch(e){$('ovimg').textContent='Gagal membuat PDF: '+e.message}
 };
 $('ovx').onclick=()=>$('ov').hidden=true;
-const fname=()=>`Invoice-${S.inv.no}.pdf`;
-$('ovdl').onclick=()=>{if(!cur)return;const a=document.createElement('a');a.href=URL.createObjectURL(cur.blob);a.download=fname();document.body.appendChild(a);a.click();a.remove()};
+const isJ=()=>$('fmt').value==='jpg';const fname=()=>`Invoice-${S.inv.no}.${isJ()?'jpg':'pdf'}`;
+$('ovdl').onclick=()=>{if(!cur)return;const a=document.createElement('a');a.href=URL.createObjectURL(isJ()?cur.jpg:cur.blob);a.download=fname();document.body.appendChild(a);a.click();a.remove()};
 $('ovwa').onclick=async()=>{
  if(!cur)return;
- const file=new File([cur.blob],fname(),{type:'application/pdf'});
+ const file=new File([isJ()?cur.jpg:cur.blob],fname(),{type:isJ()?'image/jpeg':'application/pdf'});
  const text=`Invoice #${S.inv.no} - Total Rp ${rp(tot(S.inv))}`;
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e.name==='AbortError')return}
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 };
 $('bexp').onclick=async()=>{
- const t=JSON.stringify({v:1,logo:S.logo,bank:S.bank,next:S.next,products:S.products,history:S.history,inv:S.inv});
+ const t=JSON.stringify({v:1,logo:S.logo,bank:S.bank,next:S.next,products:S.products,history:S.history,inv:S.inv,plats:S.plats,plv:S.plv,sales:S.sales,exp:S.exp});
  $('bk').value=t;
  try{await navigator.clipboard.writeText(t)}catch(e){}
  try{const f=new File([t],'backup-invoice.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
@@ -290,6 +347,121 @@ $('new').onclick=()=>{saveHist();
  $('i-no').value=S.inv.no;$('i-date').value=S.inv.date;$('i-cn').value='';$('i-ca').value='';$('s-next').value=S.next;
  renderItems();renderSheet();window.scrollTo(0,0);
 };
+
+// ===== Penjualan online, biaya, laporan =====
+const today=()=>new Date().toISOString().slice(0,10),thisM=()=>today().slice(0,7),num=v=>+v||0;
+const rps=n=>(n<0?'\u2212':'')+'Rp '+rp(Math.abs(n));
+const msg=(id,t)=>{$(id).textContent=t;setTimeout(()=>$(id).textContent='',3000)};
+const pl=id=>S.plats.find(p=>p.id==id);
+const onPrice=(p,pid)=>{const x=prod(pid);return x?(num(x.on)>0?num(x.on):x.price+num(p.markup)):0};
+
+// master platform
+function renderPl(){
+ $('pllist').innerHTML=S.plats.map((p,i)=>`<div class="row"><input class="ln" data-i="${i}" value="${esc(p.name)}" style="flex:2" placeholder="Platform"><input class="lm" data-i="${i}" type="number" inputmode="decimal" value="${p.markup}" style="flex:1"><input class="lf" data-i="${i}" type="number" inputmode="decimal" value="${p.fee}" style="flex:1"><button class="btn x ld" data-i="${i}">\u2715</button></div>`).join('');
+ document.querySelectorAll('.ln').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].name=e.value;save()});
+ document.querySelectorAll('.lm').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].markup=num(e.value);save()});
+ document.querySelectorAll('.lf').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].fee=num(e.value);save()});
+ document.querySelectorAll('.ld').forEach(e=>e.onclick=()=>{S.plats.splice(e.dataset.i,1);save();renderPl()});
+}
+$('pladd').onclick=()=>{S.plats.push({id:Date.now(),name:'',markup:0,fee:0});save();renderPl()};
+
+// online
+const newO=()=>({date:today(),pl:'',fee:null,plname:'',items:[{pid:'',name:'',qty:1,price:0}]});
+let O=newO(),OE=null;
+const ofee=p=>p?(O.fee!=null&&O.plname===p.name?O.fee:num(p.fee)):0;
+function renderOnl(){
+ if(!pl(O.pl)&&S.plats[0])O.pl=S.plats[0].id;
+ $('o-date').value=O.date;$('o-eb').hidden=!OE;$('o-save').textContent=OE?'Simpan perubahan':'Simpan penjualan';
+ $('o-pl').innerHTML=S.plats.map(p=>`<option value="${p.id}" ${p.id==O.pl?'selected':''}>${esc(p.name)} (+Rp ${rp(p.markup)} / \u2212${p.fee}%)</option>`).join('');
+ renderOItems();if(!$('oq').value)$('oq').value=thisM();listOnl();
+}
+function osum(){const p=pl(O.pl),g=O.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0),f=Math.round(g*ofee(p)/100);
+ $('o-sum').innerHTML=`Kotor: Rp ${rp(g)}<br>Potongan ${ofee(p)}%: \u2212Rp ${rp(f)}<br><b>Diterima bersih: Rp ${rp(g-f)}</b>`}
+function renderOItems(){
+ $('o-items').innerHTML=O.items.map((it,i)=>`<div class="row"><select class="osel" data-i="${i}" style="flex:3"><option value="">Pilih produk\u2026</option>${it.name&&!prod(it.pid)?`<option value="__keep" selected>${esc(it.name)}</option>`:''}${S.products.map(p=>`<option value="${p.id}" ${p.id==it.pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="oq" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.qty}" style="flex:1;min-width:56px"><input class="opr" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.price}" style="flex:1.5;min-width:80px"><button class="btn x odl" data-i="${i}">\u2715</button></div>`).join('');
+ document.querySelectorAll('.osel').forEach(e=>e.onchange=()=>{if(e.value==='__keep')return;const it=O.items[e.dataset.i],x=prod(e.value),p=pl(O.pl);it.pid=e.value;it.name=x?x.name:'';it.price=x&&p?onPrice(p,x.id):0;renderOItems()});
+ document.querySelectorAll('.oq').forEach(e=>e.oninput=()=>{O.items[e.dataset.i].qty=num(e.value);osum()});
+ document.querySelectorAll('.opr').forEach(e=>e.oninput=()=>{O.items[e.dataset.i].price=num(e.value);osum()});
+ document.querySelectorAll('.odl').forEach(e=>e.onclick=()=>{O.items.splice(e.dataset.i,1);renderOItems()});
+ osum();
+}
+$('o-date').oninput=e=>O.date=e.target.value;
+$('o-pl').onchange=e=>{O.pl=e.target.value;O.fee=null;const p=pl(O.pl);O.items.forEach(it=>{if(it.pid)it.price=onPrice(p,it.pid)});renderOItems()};
+$('o-add').onclick=()=>{O.items.push({pid:'',name:'',qty:1,price:0});renderOItems()};
+$('o-save').onclick=()=>{
+ const p=pl(O.pl),items=O.items.filter(i=>i.name&&num(i.qty)>0).map(i=>({name:i.name,qty:num(i.qty),price:num(i.price)}));
+ if(!p||!items.length)return msg('o-msg','Pilih platform dan minimal satu produk.');
+ const g=items.reduce((a,i)=>a+i.qty*i.price,0);
+ const fee=ofee(p),rec={id:OE||Date.now(),date:O.date,pl:p.name,fee,items,gross:g,feeAmt:Math.round(g*fee/100)},k=OE?S.sales.findIndex(s=>s.id==OE):-1;
+ if(k>=0)S.sales[k]=rec;else S.sales.unshift(rec);
+ const was=OE;save();O=newO();O.pl=p.id;OE=null;renderOnl();msg('o-msg',was?'Perubahan tersimpan \u2713':'Tersimpan \u2713');
+};
+function listOnl(){
+ const q=$('oq').value,L=S.sales.filter(s=>!q||(s.date||'').startsWith(q));
+ $('o-list').innerHTML=(L.length?`<p class="hint">Bersih periode ini: Rp ${rp(L.reduce((a,s)=>a+s.gross-s.feeAmt,0))}</p>`:'')+L.map(s=>`<div class="hrow"><div style="flex:1;min-width:0"><b>${esc(s.pl)}</b> \u00b7 ${fmtDate(s.date)}<br><span class="hint">${s.items.map(i=>i.qty+'\u00d7 '+esc(i.name)).join(', ')}<br>Kotor Rp ${rp(s.gross)} \u00b7 Bersih Rp ${rp(s.gross-s.feeAmt)}</span></div><button class="btn eo" data-id="${s.id}" style="padding:10px 12px">Edit</button><button class="btn x sd" data-id="${s.id}">\u2715</button></div>`).join('')||'<p class="hint">Belum ada data.</p>';
+ document.querySelectorAll('.sd').forEach(b=>b.onclick=()=>{S.sales=S.sales.filter(s=>s.id!=b.dataset.id);save();listOnl()});
+ document.querySelectorAll('.eo').forEach(b=>b.onclick=()=>{const s=S.sales.find(s=>s.id==b.dataset.id);if(!s)return;const p=S.plats.find(x=>x.name===s.pl);OE=s.id;O={date:s.date,pl:p?p.id:'',fee:s.fee,plname:s.pl,items:s.items.map(i=>{const x=S.products.find(q=>q.name===i.name);return{pid:x?x.id:'',name:i.name,qty:i.qty,price:i.price}})};renderOnl();window.scrollTo(0,0);if(!p)msg('o-msg','Platform lama tidak ditemukan, pilih platform.')});
+}
+$('oq').oninput=listOnl;
+$('o-cx').onclick=()=>{O=newO();OE=null;renderOnl()};
+
+// biaya
+const newE=()=>({date:today(),store:'',items:[{name:'',qty:'',unit:'',price:''}]});
+let E=newE(),EE=null;
+const eTot=()=>E.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0);
+function esum(){E.items.forEach((it,i)=>{const e=$('es-'+i);if(e)e.textContent='Subtotal: Rp '+rp(num(it.qty)*num(it.price))});$('e-tot').textContent='Total belanja: Rp '+rp(eTot())}
+function renderExp(){
+ if(!$('eq').value)$('eq').value=thisM();
+ $('e-date').value=E.date;$('e-store').value=E.store;$('e-eb').hidden=!EE;$('e-save').textContent=EE?'Simpan perubahan':'Simpan biaya';
+ $('e-items').innerHTML=E.items.map((it,i)=>`<div class="item"><div class="row"><input class="en" data-i="${i}" value="${esc(it.name)}" placeholder="Nama barang" style="flex:1"><button class="btn x ex" data-i="${i}">\u2715</button></div><div class="row"><input class="eqy" data-i="${i}" type="number" inputmode="decimal" step="any" value="${esc(it.qty)}" placeholder="Qty"><input class="eu" data-i="${i}" list="units" value="${esc(it.unit)}" placeholder="Satuan"><input class="ep" data-i="${i}" type="number" inputmode="numeric" value="${esc(it.price)}" placeholder="Harga/satuan"></div><div class="hint" id="es-${i}"></div></div>`).join('');
+ const bind2=(c,k)=>document.querySelectorAll(c).forEach(e=>e.oninput=()=>{E.items[e.dataset.i][k]=e.value;esum()});
+ bind2('.en','name');bind2('.eqy','qty');bind2('.eu','unit');bind2('.ep','price');
+ document.querySelectorAll('.ex').forEach(e=>e.onclick=()=>{E.items.splice(e.dataset.i,1);if(!E.items.length)E.items.push({name:'',qty:'',unit:'',price:''});renderExp()});
+ esum();listExp();
+}
+$('e-date').oninput=e=>E.date=e.target.value;
+$('e-store').oninput=e=>E.store=e.target.value;
+$('e-add').onclick=()=>{E.items.push({name:'',qty:'',unit:'',price:''});renderExp()};
+$('e-save').onclick=()=>{
+ const items=E.items.filter(i=>i.name.trim()&&num(i.qty)>0&&num(i.price)>0).map(i=>({name:i.name.trim(),qty:num(i.qty),unit:i.unit.trim(),price:num(i.price)}));
+ if(!items.length)return msg('e-msg','Isi minimal satu barang lengkap dengan qty dan harga.');
+ const rec={id:EE||Date.now(),date:E.date||today(),store:E.store.trim(),items,sub:items.reduce((a,i)=>a+i.qty*i.price,0)},k=EE?S.exp.findIndex(x=>x.id==EE):-1;
+ if(k>=0)S.exp[k]=rec;else S.exp.unshift(rec);
+ const was=EE;save();E=newE();EE=null;renderExp();msg('e-msg',was?'Perubahan tersimpan \u2713':'Tersimpan \u2713');
+};
+function listExp(){
+ const q=$('eq').value,L=S.exp.filter(x=>!q||(x.date||'').startsWith(q));
+ $('e-list').innerHTML=(L.length?`<p class="hint">Total biaya periode ini: Rp ${rp(L.reduce((a,x)=>a+x.sub,0))}</p>`:'')+L.map(x=>`<div class="hrow"><div style="flex:1;min-width:0"><b>${esc(x.store||'Pembelian')}</b> \u00b7 ${fmtDate(x.date)} \u00b7 <b>Rp ${rp(x.sub)}</b><br><span class="hint">${x.items.map(i=>esc(i.name)+' '+i.qty+' '+esc(i.unit)+' \u00d7 '+rp(i.price)).join('<br>')}</span></div><button class="btn xe" data-id="${x.id}" style="padding:10px 12px">Edit</button><button class="btn x xd" data-id="${x.id}">\u2715</button></div>`).join('')||'<p class="hint">Belum ada data.</p>';
+ document.querySelectorAll('.xd').forEach(b=>b.onclick=()=>{S.exp=S.exp.filter(x=>x.id!=b.dataset.id);save();listExp()});
+ document.querySelectorAll('.xe').forEach(b=>b.onclick=()=>{const x=S.exp.find(x=>x.id==b.dataset.id);if(!x)return;EE=x.id;E={date:x.date,store:x.store||'',items:x.items.map(i=>({name:i.name,qty:String(i.qty),unit:i.unit||'',price:String(i.price)}))};renderExp();window.scrollTo(0,0)});
+}
+$('eq').oninput=listExp;
+$('e-cx').onclick=()=>{E=newE();EE=null;renderExp()};
+
+// laporan
+function agg(per){
+ const f=a=>a.filter(x=>(x.date||'').startsWith(per)),sum=(a,g)=>a.reduce((s,x)=>s+g(x),0);
+ const off=f(S.history),on=f(S.sales),ex=f(S.exp);
+ const r={off:sum(off,h=>h.total||0),nOff:off.length,onG:sum(on,s=>s.gross),fee:sum(on,s=>s.feeAmt),nOn:on.length,exp:sum(ex,x=>x.sub)};
+ r.onN=r.onG-r.fee;r.rev=r.off+r.onN;r.profit=r.rev-r.exp;return r;
+}
+function renderRep(){
+ const m=$('r-mode').value,pr=$('r-per');
+ if(!pr.value)pr.value=m==='y'?today().slice(0,4):thisM();
+ const per=pr.value,r=agg(per),k=(t,v,c)=>`<div><small>${t}</small><b class="${c||''}">${v}</b></div>`;
+ let h=`<div class="kpi">${k('Offline ('+r.nOff+' invoice)',rps(r.off))}${k('Online bersih ('+r.nOn+')',rps(r.onN))}${k('Total penjualan',rps(r.rev))}${k('Total biaya',rps(r.exp))}</div><div class="kpi" style="grid-template-columns:1fr">${k(r.profit<0?'RUGI':'LABA',rps(r.profit),r.profit<0?'neg':'pos')}</div>`;
+ const g={};S.sales.filter(s=>(s.date||'').startsWith(per)).forEach(s=>{const x=g[s.pl]=g[s.pl]||{g:0,f:0};x.g+=s.gross;x.f+=s.feeAmt});
+ const ks=Object.keys(g);
+ if(ks.length)h+=`<h2>Per platform</h2><table class="rt"><tr><th>Platform</th><th>Kotor</th><th>Potongan</th><th>Bersih</th></tr>${ks.map(n=>`<tr><td>${esc(n)}</td><td>${rp(g[n].g)}</td><td>${rp(g[n].f)}</td><td>${rp(g[n].g-g[n].f)}</td></tr>`).join('')}</table>`;
+ if(m==='y'){
+  const rows=MON.map((n,i)=>({n,a:agg(per+'-'+String(i+1).padStart(2,'0'))})),mx=Math.max(1,...rows.map(x=>Math.abs(x.a.profit)));
+  h+=`<h2 style="margin-top:14px">Per bulan</h2><table class="rt"><tr><th>Bulan</th><th>Penjualan</th><th>Biaya</th><th>Laba</th></tr>${rows.map(x=>`<tr><td>${x.n}</td><td>${rp(x.a.rev)}</td><td>${rp(x.a.exp)}</td><td class="${x.a.profit<0?'neg':'pos'}">${rp(x.a.profit)}</td></tr><tr><td colspan="4" style="padding:0 0 2px"><div class="bar" style="width:${Math.abs(x.a.profit)/mx*100}%;background:${x.a.profit<0?'#c0392b':'#16a34a'}"></div></td></tr>`).join('')}</table>`;
+ }
+ $('r-out').innerHTML=h;
+}
+$('r-mode').onchange=()=>{const y=$('r-mode').value==='y';$('r-per').type=y?'number':'month';$('r-per').value=y?today().slice(0,4):thisM();renderRep()};
+$('r-per').oninput=renderRep;
+
 migrate();save();
 tab('inv');
 </script>
