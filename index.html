@@ -51,6 +51,8 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
 .bar{height:6px;border-radius:3px}table.rt{width:100%;border-collapse:collapse;font-size:13px}
 .rt td,.rt th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:right}.rt td:first-child,.rt th:first-child{text-align:left}
 .imgonly .ovbar>*:not(#ovx){display:none}
+#cf{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+#cf[hidden]{display:none}.cfb{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;max-width:340px;width:100%}
 .item{border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px}.item .row:last-of-type{margin-bottom:4px}
 #ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
 #ov[hidden]{display:none}
@@ -71,6 +73,7 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
 <nav>
  <button data-t="inv" class="on">Invoice</button>
  <button data-t="onl">Online</button>
+ <button data-t="stk">Stok</button>
  <button data-t="exp">Biaya</button>
  <button data-t="rep">Laporan</button>
  <button data-t="his">Riwayat</button>
@@ -90,6 +93,8 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
   <h2>Item</h2>
   <div id="items"></div>
   <button class="btn" id="add">+ Tambah item</button>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--tx)"><input type="checkbox" id="i-sh" style="width:auto"> Ada ongkir</label>
+  <input id="i-sa" type="number" inputmode="numeric" placeholder="Nominal ongkir (Rp)" style="margin-top:6px" hidden>
   <p class="hint">Harga otomatis diambil dari tab Produk.</p>
  </div>
  <div class="card">
@@ -141,6 +146,25 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
  <p class="hint">Penjualan offline = invoice yang tersimpan di Riwayat. Penjualan online dihitung setelah potongan platform.</p></div>
 </section>
 
+<section id="t-stk" hidden>
+ <div class="card"><h2>Stok saat ini</h2><div class="scroll" id="s-tbl"></div>
+  <p class="hint">Sisa = awal + produksi − gagal − terjual. Produk paket tidak punya stok sendiri; stok berkurang dari isi paket yang kamu rinci di invoice/online. Stok berkurang saat invoice disimpan.</p></div>
+ <div class="card"><h2>Produksi / gagal</h2>
+  <div id="a-eb" class="hint" hidden style="margin:0 0 8px;font-size:14px">✏️ Mengedit catatan stok <button class="btn" id="a-cx" style="padding:4px 10px;margin-left:8px">Batal</button></div>
+  <div class="row"><div style="flex:1"><label>Tanggal</label><input id="a-date" type="date"></div>
+  <div style="flex:1"><label>Jenis</label><select id="a-type"><option value="p">Produksi (+)</option><option value="g">Gagal / rusak (−)</option></select></div></div>
+  <label>Produk</label><select id="a-pid"></select>
+  <label>Qty</label><input id="a-qty" type="number" inputmode="numeric">
+  <label>Keterangan</label><input id="a-note" placeholder="mis. gosong saat dipanggang">
+  <button class="btn p" id="a-save" style="width:100%;margin-top:10px">Simpan</button>
+  <p class="hint" id="a-msg"></p></div>
+ <div class="card"><h2>Riwayat stok</h2><input id="aq" type="month"><div id="a-list" style="margin-top:8px"></div></div>
+ <div class="card"><h2>Stok awal</h2>
+  <label>Tanggal stok awal</label><input id="s-date" type="date">
+  <p class="hint">Transaksi dan catatan sebelum tanggal ini tidak memengaruhi stok. Stok awal berlaku mulai awal hari tersebut.</p>
+  <div id="s-init"></div></div>
+</section>
+
 <section id="t-his" hidden>
  <div class="card"><h2>Riwayat invoice</h2>
   <input id="hq" placeholder="Cari no. atau nama pelanggan…">
@@ -150,7 +174,7 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
 <section id="t-prod" hidden>
  <div class="card">
   <h2>Katalog produk</h2>
-  <p class="hint">Nama · Harga offline · Harga online (kosongkan = harga offline + markup platform)</p>
+  <p class="hint">Nama · Harga offline · Harga online (kosongkan = harga offline + markup platform) · Isi paket (jumlah pcs; kosongkan jika produk satuan)</p>
   <div id="plist"></div>
   <button class="btn p" id="padd">+ Tambah produk</button>
  </div>
@@ -187,6 +211,7 @@ nav{overflow-x:auto}nav button{flex:none;padding:10px 14px;font-size:14px}
  </div>
 </section>
 </main>
+<div id="cf" hidden><div class="cfb"><p id="cf-t" style="margin:0 0 14px;font-size:16px"></p><div class="row" style="margin:0"><button class="btn" id="cf-n" style="flex:1">Batal</button><button class="btn" id="cf-y" style="flex:1;background:#c0392b;border-color:#c0392b;color:#fff">Hapus</button></div></div></div>
 <div id="ov" hidden>
  <div class="ovbar"><select id="fmt" style="flex:none;width:auto"><option value="pdf">PDF</option><option value="jpg">JPEG</option></select><button class="btn p" id="ovwa">Bagikan / WhatsApp</button><button class="btn" id="ovdl">Unduh</button><button class="btn" id="ovx">Tutup</button></div>
  <div id="ovimg"></div>
@@ -211,12 +236,12 @@ const prod=id=>S.products.find(p=>p.id==id);
 const pad=n=>String(n).padStart(3,'0');
 
 function tab(t){
- for(const x of['inv','onl','exp','rep','his','prod','set'])$('t-'+x).hidden=x!==t;
+ for(const x of['inv','onl','stk','exp','rep','his','prod','set'])$('t-'+x).hidden=x!==t;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  if(t==='inv'){renderItems();renderSheet()}
  if(t==='prod')renderProds();
  if(t==='his')renderHis();
- if(t==='onl')renderOnl();if(t==='exp')renderExp();if(t==='rep')renderRep();
+ if(t==='onl')renderOnl();if(t==='stk')renderStk();if(t==='exp')renderExp();if(t==='rep')renderRep();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
@@ -225,10 +250,11 @@ function renderItems(){
  box.innerHTML=S.inv.items.map((it,i)=>`<div class="row">
   <select data-i="${i}" class="sel" style="flex:3"><option value="">Pilih produk…</option>${it.name&&!prod(it.pid)?`<option value="__keep" selected>${esc(it.name)} (Rp ${rp(it.price)})</option>`:''}${S.products.map(p=>`<option value="${p.id}" ${p.id==it.pid?'selected':''}>${esc(p.name)} (Rp ${rp(p.price)})</option>`).join('')}</select>
   <input class="qty" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.qty}" style="flex:1;min-width:64px" placeholder="Qty">
-  <button class="btn x del" data-i="${i}">✕</button></div>`).join('');
- box.querySelectorAll('.sel').forEach(e=>e.onchange=()=>{const it=S.inv.items[e.dataset.i];if(e.value==='__keep')return;const p=prod(e.value);it.pid=e.value;it.name=p?p.name:'';it.price=p?p.price:0;save();renderSheet()});
- box.querySelectorAll('.qty').forEach(e=>e.oninput=()=>{S.inv.items[e.dataset.i].qty=e.value;save();renderSheet()});
+  <button class="btn x del" data-i="${i}">✕</button></div>${detHtml(it,i,'i')}`).join('');
+ box.querySelectorAll('.sel').forEach(e=>e.onchange=()=>{const it=S.inv.items[e.dataset.i];if(e.value==='__keep')return;const p=prod(e.value);it.pid=e.value;it.name=p?p.name:'';it.price=p?p.price:0;it.det=[];save();renderItems();renderSheet()});
+ box.querySelectorAll('.qty').forEach(e=>e.oninput=()=>{S.inv.items[e.dataset.i].qty=e.value;save();renderSheet();dsAll(0,'i',()=>S.inv.items)});
  box.querySelectorAll('.del').forEach(e=>e.onclick=()=>{S.inv.items.splice(e.dataset.i,1);save();renderItems();renderSheet()});
+ detBind(box,'i',()=>S.inv.items,renderItems,save);shUI();
 }
 
 function renderSheet(){
@@ -236,12 +262,13 @@ function renderSheet(){
  const rows=S.inv.items.filter(it=>it.name&&+it.qty>0).map(it=>{
   const p=it,t=p.price*it.qty;total+=t;
   return`<tr><td class="c">${+it.qty}</td><td>${esc(p.name)}</td><td><span style="float:left">Rp</span><span style="float:right">${rp(p.price)}</span></td><td><span style="float:left">Rp</span><span style="float:right">${rp(t)}</span></td></tr>`}).join('');
+ const sh=S.inv.ship&&S.inv.ship.on?num(S.inv.ship.amt):0;total+=sh;
  $('sheet').innerHTML=`
  <div class="top">${S.logo?`<img src="${S.logo}" alt="">`:'<div style="width:120px"></div>'}<h1><span>INVOICE</span></h1></div>
  <div class="meta"><div><b style="font-size:16px">Ditagihkan Kepada :</b><br>${esc(S.inv.cn)}<br>${esc(S.inv.ca).replace(/\n/g,'<br>')}</div>
  <div style="text-align:left;white-space:nowrap"><b>Tanggal :</b> ${fmtDate(S.inv.date)}<br><b>Invoice # :</b> ${esc(S.inv.no)}</div></div>
  <table><tr><th style="width:60px">Qty</th><th>Deskripsi Produk</th><th style="width:130px">Harga/Pcs</th><th style="width:130px">Total</th></tr>${rows}
- <tr><td colspan="4" style="height:14px"></td></tr>
+ ${sh?`<tr><td></td><td>Ongkir</td><td></td><td><span style="float:left">Rp</span><span style="float:right">${rp(sh)}</span></td></tr>`:''}<tr><td colspan="4" style="height:14px"></td></tr>
  <tr><td></td><td></td><td><b>Total</b></td><td><b><span style="float:left">Rp</span><span style="float:right">${rp(total)}</span></b></td></tr></table>
  <div style="margin-top:26px"><b style="font-size:16px">Dibayarkan Ke :</b>
  <table style="width:auto;margin-top:4px"><tr><td style="padding-left:0">Bank</td><td>: ${esc(S.bank.bank)}</td></tr>
@@ -250,15 +277,12 @@ function renderSheet(){
 }
 
 function renderProds(){renderPl();
- $('plist').innerHTML=S.products.map((p,i)=>`<div class="row">
-  <input class="pn" data-i="${i}" value="${esc(p.name)}" placeholder="Nama produk" style="flex:2.4">
-  <input class="pp" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.price}" placeholder="Offline" style="flex:1.4">
-  <input class="po" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.on||''}" placeholder="Online" style="flex:1.4">
-  <button class="btn x pd" data-i="${i}">✕</button></div>`).join('')||'<p class="hint">Belum ada produk.</p>';
+ $('plist').innerHTML=S.products.map((p,i)=>`<div class="item"><div class="row"><input class="pn" data-i="${i}" value="${esc(p.name)}" placeholder="Nama produk" style="flex:1"><button class="btn x pd" data-i="${i}">\u2715</button></div><div class="row"><input class="pp" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.price}" placeholder="Offline"><input class="po" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.on||''}" placeholder="Online"><input class="pk" data-i="${i}" type="number" min="0" inputmode="numeric" value="${p.pk||''}" placeholder="Isi paket"></div></div>`).join('')||'<p class="hint">Belum ada produk.</p>';
  document.querySelectorAll('.pn').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].name=e.value;save()});
  document.querySelectorAll('.pp').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].price=+e.value||0;save()});
  document.querySelectorAll('.po').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].on=+e.value||0;save()});
- document.querySelectorAll('.pd').forEach(e=>e.onclick=()=>{S.products.splice(e.dataset.i,1);save();renderProds()});
+ document.querySelectorAll('.pk').forEach(e=>e.oninput=()=>{S.products[e.dataset.i].pk=+e.value||0;save()});
+ document.querySelectorAll('.pd').forEach(e=>e.onclick=()=>del('Hapus produk ini dari katalog?',()=>{S.products.splice(e.dataset.i,1);save();renderProds()}));
 }
 $('padd').onclick=()=>{S.products.push({id:Date.now(),name:'',price:0});save();renderProds()};
 $('add').onclick=()=>{S.inv.items.push({pid:'',qty:1});save();renderItems()};
@@ -284,8 +308,8 @@ $('logo').onchange=e=>{
  r.readAsDataURL(f);
 };
 $('logodel').onclick=()=>{S.logo='';$('logo').value='';save();renderSheet()};
-const tot=v=>v.items.reduce((a,i)=>a+(i.name&&+i.qty>0?i.price*i.qty:0),0);
-function migrate(){S.history=S.history||[];S.sales=S.sales||[];S.exp=S.exp||[];S.plats=S.plats||[{id:1,name:'GoFood',markup:0,fee:20},{id:2,name:'ShopeeFood',markup:0,fee:20}];if(S.plv!==2){S.plats.forEach(p=>p.markup=0);S.plv=2}S.exp.forEach(x=>{if(!x.items){x.items=[{name:x.name||'',qty:x.qty||0,unit:x.unit||'',price:x.price||0}];x.store=x.store||''}delete x.img;delete x.name});S.inv.items.forEach(it=>{if(it.name===undefined){const p=prod(it.pid);it.name=p?p.name:'';it.price=p?p.price:0}})}
+const tot=v=>v.items.reduce((a,i)=>a+(i.name&&+i.qty>0?i.price*i.qty:0),0)+(v.ship&&v.ship.on?num(v.ship.amt):0);
+function migrate(){S.history=S.history||[];S.stk=S.stk||{date:'',init:{}};S.adj=S.adj||[];S.sales=S.sales||[];S.exp=S.exp||[];S.plats=S.plats||[{id:1,name:'GoFood',markup:0,fee:20},{id:2,name:'ShopeeFood',markup:0,fee:20}];if(S.plv!==2){S.plats.forEach(p=>p.markup=0);S.plv=2}S.exp.forEach(x=>{if(!x.items){x.items=[{name:x.name||'',qty:x.qty||0,unit:x.unit||'',price:x.price||0}];x.store=x.store||''}delete x.img;delete x.name});S.inv.items.forEach(it=>{if(it.name===undefined){const p=prod(it.pid);it.name=p?p.name:'';it.price=p?p.price:0}})}
 function syncAll(){$('i-no').value=S.inv.no;$('i-date').value=S.inv.date;$('i-cn').value=S.inv.cn;$('i-ca').value=S.inv.ca;$('b-bank').value=S.bank.bank;$('b-own').value=S.bank.own;$('b-no').value=S.bank.no;$('s-next').value=S.next}
 function saveHist(){
  const e=JSON.parse(JSON.stringify(S.inv));e.items=e.items.filter(i=>i.name&&+i.qty>0);
@@ -301,7 +325,7 @@ function renderHis(){
  const L=S.history.map((h,i)=>({h,i})).filter(x=>!q||(x.h.no+' '+x.h.cn).toLowerCase().includes(q));
  $('hlist').innerHTML=L.map(x=>`<div class="hrow"><div style="flex:1;min-width:0"><b>#${esc(x.h.no)}</b> · ${esc(x.h.cn||'(tanpa nama)')}<br><span class="hint">${fmtDate(x.h.date)} · Rp ${rp(x.h.total)}</span></div><button class="btn ho" data-i="${x.i}">Buka</button><button class="btn x hd" data-i="${x.i}">✕</button></div>`).join('')||'<p class="hint">Belum ada riwayat. Invoice tersimpan saat kamu menekan Simpan, Preview PDF, atau Invoice baru.</p>';
  document.querySelectorAll('.ho').forEach(b=>b.onclick=()=>{S.inv=JSON.parse(JSON.stringify(S.history[b.dataset.i]));delete S.inv.total;delete S.inv.ts;save();syncAll();tab('inv');window.scrollTo(0,0)});
- document.querySelectorAll('.hd').forEach(b=>b.onclick=()=>{S.history.splice(b.dataset.i,1);save();renderHis()});
+ document.querySelectorAll('.hd').forEach(b=>b.onclick=()=>del('Hapus invoice #'+S.history[b.dataset.i].no+'? Stok dan laporan ikut berubah.',()=>{S.history.splice(b.dataset.i,1);save();renderHis()}));
 }
 $('hq').oninput=renderHis;
 let cur=null;
@@ -328,7 +352,7 @@ $('ovwa').onclick=async()=>{
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 };
 $('bexp').onclick=async()=>{
- const t=JSON.stringify({v:1,logo:S.logo,bank:S.bank,next:S.next,products:S.products,history:S.history,inv:S.inv,plats:S.plats,plv:S.plv,sales:S.sales,exp:S.exp});
+ const t=JSON.stringify({v:1,logo:S.logo,bank:S.bank,next:S.next,products:S.products,history:S.history,inv:S.inv,plats:S.plats,plv:S.plv,sales:S.sales,exp:S.exp,stk:S.stk,adj:S.adj});
  $('bk').value=t;
  try{await navigator.clipboard.writeText(t)}catch(e){}
  try{const f=new File([t],'backup-invoice.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
@@ -361,7 +385,7 @@ function renderPl(){
  document.querySelectorAll('.ln').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].name=e.value;save()});
  document.querySelectorAll('.lm').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].markup=num(e.value);save()});
  document.querySelectorAll('.lf').forEach(e=>e.oninput=()=>{S.plats[e.dataset.i].fee=num(e.value);save()});
- document.querySelectorAll('.ld').forEach(e=>e.onclick=()=>{S.plats.splice(e.dataset.i,1);save();renderPl()});
+ document.querySelectorAll('.ld').forEach(e=>e.onclick=()=>del('Hapus platform ini?',()=>{S.plats.splice(e.dataset.i,1);save();renderPl()}));
 }
 $('pladd').onclick=()=>{S.plats.push({id:Date.now(),name:'',markup:0,fee:0});save();renderPl()};
 
@@ -378,18 +402,19 @@ function renderOnl(){
 function osum(){const p=pl(O.pl),g=O.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0),f=Math.round(g*ofee(p)/100);
  $('o-sum').innerHTML=`Kotor: Rp ${rp(g)}<br>Potongan ${ofee(p)}%: \u2212Rp ${rp(f)}<br><b>Diterima bersih: Rp ${rp(g-f)}</b>`}
 function renderOItems(){
- $('o-items').innerHTML=O.items.map((it,i)=>`<div class="row"><select class="osel" data-i="${i}" style="flex:3"><option value="">Pilih produk\u2026</option>${it.name&&!prod(it.pid)?`<option value="__keep" selected>${esc(it.name)}</option>`:''}${S.products.map(p=>`<option value="${p.id}" ${p.id==it.pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="oq" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.qty}" style="flex:1;min-width:56px"><input class="opr" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.price}" style="flex:1.5;min-width:80px"><button class="btn x odl" data-i="${i}">\u2715</button></div>`).join('');
- document.querySelectorAll('.osel').forEach(e=>e.onchange=()=>{if(e.value==='__keep')return;const it=O.items[e.dataset.i],x=prod(e.value),p=pl(O.pl);it.pid=e.value;it.name=x?x.name:'';it.price=x&&p?onPrice(p,x.id):0;renderOItems()});
- document.querySelectorAll('.oq').forEach(e=>e.oninput=()=>{O.items[e.dataset.i].qty=num(e.value);osum()});
+ $('o-items').innerHTML=O.items.map((it,i)=>`<div class="row"><select class="osel" data-i="${i}" style="flex:3"><option value="">Pilih produk\u2026</option>${it.name&&!prod(it.pid)?`<option value="__keep" selected>${esc(it.name)}</option>`:''}${S.products.map(p=>`<option value="${p.id}" ${p.id==it.pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="oq" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.qty}" style="flex:1;min-width:56px"><input class="opr" data-i="${i}" type="number" min="0" inputmode="numeric" value="${it.price}" style="flex:1.5;min-width:80px"><button class="btn x odl" data-i="${i}">\u2715</button></div>${detHtml(it,i,'o')}`).join('');
+ document.querySelectorAll('.osel').forEach(e=>e.onchange=()=>{if(e.value==='__keep')return;const it=O.items[e.dataset.i],x=prod(e.value),p=pl(O.pl);it.pid=e.value;it.name=x?x.name:'';it.price=x&&p?onPrice(p,x.id):0;it.det=[];renderOItems()});
+ document.querySelectorAll('.oq').forEach(e=>e.oninput=()=>{O.items[e.dataset.i].qty=num(e.value);osum();dsAll(0,'o',()=>O.items)});
  document.querySelectorAll('.opr').forEach(e=>e.oninput=()=>{O.items[e.dataset.i].price=num(e.value);osum()});
  document.querySelectorAll('.odl').forEach(e=>e.onclick=()=>{O.items.splice(e.dataset.i,1);renderOItems()});
+ detBind($('o-items'),'o',()=>O.items,renderOItems,()=>{});
  osum();
 }
 $('o-date').oninput=e=>O.date=e.target.value;
 $('o-pl').onchange=e=>{O.pl=e.target.value;O.fee=null;const p=pl(O.pl);O.items.forEach(it=>{if(it.pid)it.price=onPrice(p,it.pid)});renderOItems()};
 $('o-add').onclick=()=>{O.items.push({pid:'',name:'',qty:1,price:0});renderOItems()};
 $('o-save').onclick=()=>{
- const p=pl(O.pl),items=O.items.filter(i=>i.name&&num(i.qty)>0).map(i=>({name:i.name,qty:num(i.qty),price:num(i.price)}));
+ const p=pl(O.pl),items=O.items.filter(i=>i.name&&num(i.qty)>0).map(i=>({pid:i.pid,name:i.name,qty:num(i.qty),price:num(i.price),det:i.det||[]}));
  if(!p||!items.length)return msg('o-msg','Pilih platform dan minimal satu produk.');
  const g=items.reduce((a,i)=>a+i.qty*i.price,0);
  const fee=ofee(p),rec={id:OE||Date.now(),date:O.date,pl:p.name,fee,items,gross:g,feeAmt:Math.round(g*fee/100)},k=OE?S.sales.findIndex(s=>s.id==OE):-1;
@@ -399,8 +424,8 @@ $('o-save').onclick=()=>{
 function listOnl(){
  const q=$('oq').value,L=S.sales.filter(s=>!q||(s.date||'').startsWith(q));
  $('o-list').innerHTML=(L.length?`<p class="hint">Bersih periode ini: Rp ${rp(L.reduce((a,s)=>a+s.gross-s.feeAmt,0))}</p>`:'')+L.map(s=>`<div class="hrow"><div style="flex:1;min-width:0"><b>${esc(s.pl)}</b> \u00b7 ${fmtDate(s.date)}<br><span class="hint">${s.items.map(i=>i.qty+'\u00d7 '+esc(i.name)).join(', ')}<br>Kotor Rp ${rp(s.gross)} \u00b7 Bersih Rp ${rp(s.gross-s.feeAmt)}</span></div><button class="btn eo" data-id="${s.id}" style="padding:10px 12px">Edit</button><button class="btn x sd" data-id="${s.id}">\u2715</button></div>`).join('')||'<p class="hint">Belum ada data.</p>';
- document.querySelectorAll('.sd').forEach(b=>b.onclick=()=>{S.sales=S.sales.filter(s=>s.id!=b.dataset.id);save();listOnl()});
- document.querySelectorAll('.eo').forEach(b=>b.onclick=()=>{const s=S.sales.find(s=>s.id==b.dataset.id);if(!s)return;const p=S.plats.find(x=>x.name===s.pl);OE=s.id;O={date:s.date,pl:p?p.id:'',fee:s.fee,plname:s.pl,items:s.items.map(i=>{const x=S.products.find(q=>q.name===i.name);return{pid:x?x.id:'',name:i.name,qty:i.qty,price:i.price}})};renderOnl();window.scrollTo(0,0);if(!p)msg('o-msg','Platform lama tidak ditemukan, pilih platform.')});
+ document.querySelectorAll('.sd').forEach(b=>b.onclick=()=>del('Hapus penjualan online ini? Stok dan laporan ikut berubah.',()=>{S.sales=S.sales.filter(s=>s.id!=b.dataset.id);save();listOnl()}));
+ document.querySelectorAll('.eo').forEach(b=>b.onclick=()=>{const s=S.sales.find(s=>s.id==b.dataset.id);if(!s)return;const p=S.plats.find(x=>x.name===s.pl);OE=s.id;O={date:s.date,pl:p?p.id:'',fee:s.fee,plname:s.pl,items:s.items.map(i=>{const x=S.products.find(q=>q.name===i.name);return{pid:(i.pid&&prod(i.pid))?i.pid:(x?x.id:''),name:i.name,qty:i.qty,price:i.price,det:JSON.parse(JSON.stringify(i.det||[]))}})};renderOnl();window.scrollTo(0,0);if(!p)msg('o-msg','Platform lama tidak ditemukan, pilih platform.')});
 }
 $('oq').oninput=listOnl;
 $('o-cx').onclick=()=>{O=newO();OE=null;renderOnl()};
@@ -432,7 +457,7 @@ $('e-save').onclick=()=>{
 function listExp(){
  const q=$('eq').value,L=S.exp.filter(x=>!q||(x.date||'').startsWith(q));
  $('e-list').innerHTML=(L.length?`<p class="hint">Total biaya periode ini: Rp ${rp(L.reduce((a,x)=>a+x.sub,0))}</p>`:'')+L.map(x=>`<div class="hrow"><div style="flex:1;min-width:0"><b>${esc(x.store||'Pembelian')}</b> \u00b7 ${fmtDate(x.date)} \u00b7 <b>Rp ${rp(x.sub)}</b><br><span class="hint">${x.items.map(i=>esc(i.name)+' '+i.qty+' '+esc(i.unit)+' \u00d7 '+rp(i.price)).join('<br>')}</span></div><button class="btn xe" data-id="${x.id}" style="padding:10px 12px">Edit</button><button class="btn x xd" data-id="${x.id}">\u2715</button></div>`).join('')||'<p class="hint">Belum ada data.</p>';
- document.querySelectorAll('.xd').forEach(b=>b.onclick=()=>{S.exp=S.exp.filter(x=>x.id!=b.dataset.id);save();listExp()});
+ document.querySelectorAll('.xd').forEach(b=>b.onclick=()=>del('Hapus catatan biaya ini?',()=>{S.exp=S.exp.filter(x=>x.id!=b.dataset.id);save();listExp()}));
  document.querySelectorAll('.xe').forEach(b=>b.onclick=()=>{const x=S.exp.find(x=>x.id==b.dataset.id);if(!x)return;EE=x.id;E={date:x.date,store:x.store||'',items:x.items.map(i=>({name:i.name,qty:String(i.qty),unit:i.unit||'',price:String(i.price)}))};renderExp();window.scrollTo(0,0)});
 }
 $('eq').oninput=listExp;
@@ -461,6 +486,86 @@ function renderRep(){
 }
 $('r-mode').onchange=()=>{const y=$('r-mode').value==='y';$('r-per').type=y?'number':'month';$('r-per').value=y?today().slice(0,4):thisM();renderRep()};
 $('r-per').oninput=renderRep;
+
+
+// ===== Konfirmasi, ongkir, paket, stok =====
+function ask(t){return new Promise(r=>{$('cf-t').textContent=t;$('cf').hidden=false;$('cf-y').onclick=()=>{$('cf').hidden=true;r(true)};$('cf-n').onclick=()=>{$('cf').hidden=true;r(false)}})}
+const del=(t,fn)=>ask(t).then(y=>{if(y)fn()});
+
+function shUI(){const s=S.inv.ship||{};$('i-sh').checked=!!s.on;$('i-sa').value=s.amt||'';$('i-sa').hidden=!s.on}
+$('i-sh').onchange=e=>{S.inv.ship=S.inv.ship||{on:false,amt:0};S.inv.ship.on=e.target.checked;$('i-sa').hidden=!e.target.checked;save();renderSheet()};
+$('i-sa').oninput=e=>{S.inv.ship=S.inv.ship||{on:false,amt:0};S.inv.ship.amt=num(e.target.value);save();renderSheet()};
+
+const unitProds=()=>S.products.filter(p=>!(p.pk>0));
+const needN=it=>{const x=prod(it.pid);return x&&x.pk>0?x.pk*num(it.qty):0};
+const detN=it=>(it.det||[]).reduce((a,d)=>a+num(d.qty),0);
+function detHtml(it,i,p){
+ const x=prod(it.pid);if(!(x&&x.pk>0))return'';
+ it.det=it.det||[];
+ return `<div class="item" style="margin-left:14px"><p class="hint" style="margin:0 0 6px">Isi paket per satuan (untuk stok)</p>${it.det.map((d,j)=>`<div class="row"><select class="dsel" data-i="${i}" data-j="${j}" style="flex:3"><option value="">Pilih produk\u2026</option>${unitProds().map(u=>`<option value="${u.id}" ${u.id==d.pid?'selected':''}>${esc(u.name)}</option>`).join('')}</select><input class="dq" data-i="${i}" data-j="${j}" type="number" min="0" inputmode="numeric" value="${d.qty}" style="flex:1;min-width:56px"><button class="btn x dx" data-i="${i}" data-j="${j}">\u2715</button></div>`).join('')}<button class="btn da" data-i="${i}">+ Isi paket</button><p class="hint" id="ds-${p}${i}" style="margin:6px 0 0"></p></div>`;
+}
+function dsAll(_,p,L){L().forEach((it,i)=>{const e=document.getElementById('ds-'+p+i);if(!e)return;const n=needN(it),d=detN(it);e.textContent='Terisi '+d+' dari '+n+' pcs'+(d===n?' \u2713':' \u2014 belum sesuai');e.className='hint '+(d===n?'pos':'neg')})}
+function detBind(root,p,L,re,sv){
+ const f=(c,fn)=>root.querySelectorAll(c).forEach(e=>fn(e,L()[e.dataset.i]));
+ f('.dsel',(e,it)=>e.onchange=()=>{it.det[e.dataset.j].pid=e.value;sv()});
+ f('.dq',(e,it)=>e.oninput=()=>{it.det[e.dataset.j].qty=e.value;sv();dsAll(0,p,L)});
+ f('.dx',(e,it)=>e.onclick=()=>{it.det.splice(e.dataset.j,1);sv();re()});
+ f('.da',(e,it)=>e.onclick=()=>{it.det.push({pid:'',qty:1});sv();re()});
+ dsAll(0,p,L);
+}
+
+// stok
+const rp0=i=>(i.pid&&prod(i.pid))||S.products.find(p=>p.name===i.name);
+function sold(){
+ const u={},st=S.stk.date;if(!st)return u;
+ const use=(pid,q)=>{if(pid)u[pid]=(u[pid]||0)+q};
+ const line=i=>{const x=rp0(i);if(!x)return;if(x.pk>0)(i.det||[]).forEach(d=>use(d.pid,num(d.qty)));else use(x.id,num(i.qty))};
+ S.history.forEach(h=>{if((h.date||'')>=st)h.items.forEach(line)});
+ S.sales.forEach(s=>{if((s.date||'')>=st)s.items.forEach(line)});
+ return u;
+}
+function stockOf(){
+ const st=S.stk.date,u=sold();
+ return unitProds().map(p=>{
+  let add=0,bad=0;
+  S.adj.forEach(a=>{if(a.pid==p.id&&(a.date||'')>=st){if(a.type==='p')add+=num(a.qty);else bad+=num(a.qty)}});
+  const init=num(S.stk.init[p.id]),sd=u[p.id]||0;
+  return{p,init,add,bad,sd,left:init+add-bad-sd};
+ });
+}
+function stkTbl(){
+ if(!S.stk.date){$('s-tbl').innerHTML='<p class="hint">Atur tanggal dan jumlah stok awal di bagian bawah halaman ini dulu.</p>';return}
+ $('s-tbl').innerHTML=`<table class="rt"><tr><th>Produk</th><th>Awal</th><th>+Prod</th><th>\u2212Gagal</th><th>Jual</th><th>Sisa</th></tr>${stockOf().map(r=>`<tr><td>${esc(r.p.name)}</td><td>${r.init}</td><td>${r.add}</td><td>${r.bad}</td><td>${r.sd}</td><td class="${r.left<0?'neg':''}"><b>${r.left}</b></td></tr>`).join('')}</table>`;
+}
+const newA=()=>({date:today(),type:'p',pid:'',qty:'',note:''});
+let A=newA(),AE=null;
+function renderStk(){
+ $('s-date').value=S.stk.date||'';
+ $('s-init').innerHTML=unitProds().map(p=>`<div class="row"><span style="flex:2">${esc(p.name)}</span><input class="si" data-id="${p.id}" type="number" min="0" inputmode="numeric" value="${S.stk.init[p.id]??''}" style="flex:1" placeholder="0"></div>`).join('')||'<p class="hint">Belum ada produk satuan.</p>';
+ document.querySelectorAll('.si').forEach(e=>e.oninput=()=>{S.stk.init[e.dataset.id]=num(e.value);save();stkTbl()});
+ $('a-eb').hidden=!AE;$('a-save').textContent=AE?'Simpan perubahan':'Simpan';
+ $('a-date').value=A.date;$('a-type').value=A.type;$('a-qty').value=A.qty;$('a-note').value=A.note;
+ $('a-pid').innerHTML='<option value="">Pilih produk\u2026</option>'+unitProds().map(p=>`<option value="${p.id}" ${p.id==A.pid?'selected':''}>${esc(p.name)}</option>`).join('');
+ if(!$('aq').value)$('aq').value=thisM();
+ stkTbl();listAdj();
+}
+['date','type','pid','qty','note'].forEach(k=>{const f=e=>A[k]=e.target.value;$('a-'+k).oninput=f;$('a-'+k).onchange=f});
+$('s-date').oninput=e=>{S.stk.date=e.target.value;save();stkTbl();listAdj()};
+$('a-save').onclick=()=>{
+ const q=num(A.qty);
+ if(!A.pid||q<=0)return msg('a-msg','Pilih produk dan isi qty.');
+ const rec={id:AE||Date.now(),date:A.date||today(),type:A.type,pid:A.pid,qty:q,note:A.note.trim()},k=AE?S.adj.findIndex(a=>a.id==AE):-1;
+ if(k>=0)S.adj[k]=rec;else S.adj.unshift(rec);
+ const was=AE;save();A=newA();AE=null;renderStk();msg('a-msg',was?'Perubahan tersimpan \u2713':'Tersimpan \u2713');
+};
+$('a-cx').onclick=()=>{A=newA();AE=null;renderStk()};
+function listAdj(){
+ const q=$('aq').value,L=S.adj.filter(a=>!q||(a.date||'').startsWith(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ $('a-list').innerHTML=L.map(a=>{const x=prod(a.pid);return`<div class="hrow"><div style="flex:1;min-width:0">${fmtDate(a.date)} \u00b7 <b>${esc(x?x.name:'(produk dihapus)')}</b> ${a.type==='p'?'+':'\u2212'}${a.qty}<br><span class="hint">${a.type==='p'?'Produksi':'Gagal / rusak'}${a.note?' \u00b7 '+esc(a.note):''}${S.stk.date&&a.date<S.stk.date?' \u00b7 (sebelum stok awal, tidak dihitung)':''}</span></div><button class="btn ae" data-id="${a.id}" style="padding:10px 12px">Edit</button><button class="btn x ad" data-id="${a.id}">\u2715</button></div>`}).join('')||'<p class="hint">Belum ada catatan.</p>';
+ document.querySelectorAll('.ad').forEach(b=>b.onclick=()=>del('Hapus catatan stok ini?',()=>{S.adj=S.adj.filter(a=>a.id!=b.dataset.id);save();renderStk()}));
+ document.querySelectorAll('.ae').forEach(b=>b.onclick=()=>{const a=S.adj.find(a=>a.id==b.dataset.id);if(!a)return;AE=a.id;A={date:a.date,type:a.type,pid:a.pid,qty:String(a.qty),note:a.note||''};renderStk();window.scrollTo(0,0)});
+}
+$('aq').oninput=listAdj;
 
 migrate();save();
 tab('inv');

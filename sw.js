@@ -1,5 +1,5 @@
 // Naikkan angka versi ini setiap kali kamu mengunggah versi baru aplikasi.
-const V = 'invoice-v4';
+const V = 'invoice-v5';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
